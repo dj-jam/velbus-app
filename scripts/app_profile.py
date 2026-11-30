@@ -8,14 +8,19 @@ def version_parts(version):
         raise ValueError("Invalid app beta version")
     return (*map(int, m.group(1).split(".")), int(m.group(2)))
 
+def is_portable(version):
+    return version_parts(version) >= (2, 1, 0, 5)
+
 def is_headless(version):
-    return version_parts(version) >= (2, 1, 0, 3)
+    return (2, 1, 0, 3) <= version_parts(version) < (2, 1, 0, 5)
 
 def is_simple(version):
-    return version_parts(version) >= (2, 1, 0, 4)
+    return (2, 1, 0, 4) <= version_parts(version) < (2, 1, 0, 5)
 
 def dockerfile(version):
     parts = version_parts(version)
+    if is_portable(version):
+        return "release/Dockerfile.21-portable"
     if is_simple(version):
         return "release/Dockerfile.21-simple"
     if is_headless(version):

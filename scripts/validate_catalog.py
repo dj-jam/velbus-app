@@ -2,7 +2,7 @@
 from pathlib import Path
 import re
 import yaml
-from app_profile import is_headless, is_simple
+from app_profile import is_headless, is_simple, is_portable
 
 ROOT = Path(__file__).resolve().parents[1]
 repo = yaml.safe_load((ROOT / "repository.yaml").read_text())
@@ -20,7 +20,10 @@ if manifest.exists():
     assert re.fullmatch(r"(?:0\.\d+\.\d+|2\.1\.\d+)-beta\.\d+", d["version"])
     assert d["slug"] == "velbus_manager_2_beta"
     assert d["arch"] == ["amd64", "aarch64"]
-    if is_headless(d["version"]):
+    if is_portable(d["version"]):
+        assert d["ingress"] and d["panel_admin"]
+        assert d["ingress_entry"] == "manager-config/index.html"
+    elif is_headless(d["version"]):
         assert d["ingress"] is False
         assert not any(k.startswith(("ingress_", "panel_")) for k in d)
     else:
@@ -30,9 +33,12 @@ if manifest.exists():
     assert d["hassio_api"] is False and d["homeassistant_api"] is False
     assert d["boot"] == "manual" and d["stage"] == "experimental"
     assert d["host_network"] is False and d["full_access"] is False
-    assert d["usb"] is False and d["uart"] is False
-    assert d["ports"] == ({"27015/tcp": None} if d["version"].startswith("2.1.") and not is_simple(d["version"]) else {})
-    if is_simple(d["version"]):
+    assert d["usb"] is False and d["uart"] == is_portable(d["version"])
+    if is_portable(d["version"]): assert d["udev"] is True
+    assert d["ports"] == ({"27015/tcp": None} if d["version"].startswith("2.1.") and not is_simple(d["version"]) and not is_portable(d["version"]) else {})
+    if is_portable(d["version"]):
+        assert d["options"] == {} and d["schema"] == {}
+    elif is_simple(d["version"]):
         assert d["options"]["bus_mode"] == "usb" and d["options"]["clock_sync"] is False
         assert d["schema"]["bus_mode"] == "list(usb|tcp)"
         assert d["schema"]["serial_device"] == "device(subsystem=tty)?"

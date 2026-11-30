@@ -1,3 +1,18 @@
+# Universal Manager configuration (2.1.0-beta.5 and newer)
+
+The app configuration tab is empty. Open the Manager web interface through Home Assistant Ingress. The portable configuration frontend uses the Manager REST and WebSocket API, not Signum-specific Home Assistant WebSocket commands.
+
+- **Bus connections and modules:** add, test, edit, remove USB/TCP connections, start a scan and inspect the module/channel inventory.
+- **VLP import:** choose the correct physical bus and upload a VLP file (up to 7 MiB).
+- **Clock:** opt in separately for each bus, or explicitly send a one-time synchronization. The system timezone is read only. Automatic synchronization is disabled by default; use only one clock master per bus.
+- **Connection security:** configure TCP TLS and the gateway key. No raw gateway port is published.
+
+The Supervisor maps serial devices using `uart: true`, with read-only udev metadata. The Manager only lists USB serial device paths (ttyUSB, ttyACM, or stable serial aliases). A USB interface must actually be attached to the HA host or passed through to its VM. Other device categories and full hardware access remain disabled.
+
+Ingress is restricted to the Supervisor address and mutating UI requests require a dedicated header. The private internal REST/WebSocket API retains bearer authentication. Existing stored connections and IDs are retained when updating; previous app options are no longer used. Review clock synchronization in the new UI after an upgrade.
+
+The earlier app profiles below are historical.
+
 # Simplified headless Manager (2.1.0-beta.4)
 
 Set the connection type to USB or TCP/IP in the Home Assistant app configuration. Select one serial device for USB, or enter the IP address, port, TLS option and optional authentication key for TCP/IP. A blank USB device or TCP address leaves a fresh installation unconfigured. Clock synchronization is opt-in: it sends date, local time and summer/winter time on connection, hourly, and on a UTC-offset change. It uses the container's Home Assistant time zone. Leave this off if another device is already the clock master.

@@ -1,6 +1,6 @@
 """Verify that uploaded archive is runtime-only and safe to unpack."""
 import argparse
-from app_profile import is_headless
+from app_profile import is_headless, is_portable
 from pathlib import PurePosixPath
 import tarfile
 
@@ -25,7 +25,9 @@ with tarfile.open(a.archive, "r:gz") as tar:
         assert not any(normalized.endswith(e) for e in (".cs", ".ts", ".pdb", ".env", ".map", ".sln", ".csproj"))
         assert not any(part in (".git", ".ssh", "secret", "src", "node_modules") for part in path.parts)
     headless = a.version is not None and is_headless(a.version)
-    if headless:
+    if a.version is not None and is_portable(a.version):
+        assert {n for n in names if n.startswith("wwwroot/")} == {"wwwroot/manager-config/index.html","wwwroot/manager-config/app.js","wwwroot/manager-config/app.css"}
+    elif headless:
         assert not any(name.startswith("wwwroot/") for name in names), "Headless payload includes frontend files"
     else:
         assert "wwwroot/velbus-ui/index.html" in names

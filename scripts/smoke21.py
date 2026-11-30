@@ -57,10 +57,10 @@ class SyntheticBus:
             try:c.shutdown(socket.SHUT_RDWR);c.close()
             except OSError:pass
 
-def req(path,body=None,port=4201,headers=None):
+def req(path,body=None,port=4201,headers=None,method=None,raw_body=None):
     r=urllib.request.Request('http://127.0.0.1:'+str(port)+path,
-       data=None if body is None else json.dumps(body).encode(),
-       headers={'Content-Type':'application/json', **(headers or {})})
+       data=raw_body if raw_body is not None else (None if body is None else json.dumps(body).encode()),
+       headers={'Content-Type':'application/json', **(headers or {})},method=method)
     try:
         with urllib.request.urlopen(r,timeout=2) as x:return x.status,x.read()
     except urllib.error.HTTPError as e:return e.code,e.read()
@@ -124,7 +124,13 @@ def start(mode,raw,clock=False):
     try:
         eventually(lambda:req('/velbus/api/v2/gateways')[0]==200)
         eventually(lambda:req('/velbus/api/v2/gateways',port=8098)[0]==401)
-        if (APP/'wwwroot/velbus-ui/index.html').is_file():
+        if (APP/'wwwroot/manager-config/index.html').is_file():
+            assert req('/manager-config/index.html')[0]==200
+            assert req('/manager-config/app.js')[0]==200
+            assert req('/manager-config/app.css')[0]==200
+            assert req('/velbus-ui/index.html')[0]==404
+            eventually(lambda:req('/manager-config/index.html',port=8099)[0]==403)
+        elif (APP/'wwwroot/velbus-ui/index.html').is_file():
             assert req('/velbus-ui/index.html')[0]==200
             eventually(lambda:req('/',port=8099)[0]==403)
         else:
@@ -177,6 +183,72 @@ try:
         else:s.close();raise AssertionError('raw port must default off')
         print('PASS default raw off; API, embedded profiles, expected UI profile and WS authentication')
     finally:stop(p);log.close()
+    if os.environ.get('VELBUS_APP_PROFILE')=='portable':
+        import datetime
+        from zoneinfo import ZoneInfo
+        auth={'Authorization':'Bearer '+api_token}
+        def secure(path,body=None,method=None,raw_body=None,extra=None):
+            return req('/velbus/api/v2/'+path,body,8098,{**auth,**(extra or {})},method,raw_body)
+        def decoded(body):
+            x=json.loads(body)
+            return json.loads(x) if isinstance(x,str) else x
+        def clock_packets():
+            return [f[4:-2] for f in bus.seen if f[2]==0 and len(f)>6 and f[4] in (0xD8,0xB7,0xAF)]
+        p,log=start('ui','off')
+        try:
+            status,body=secure('gateways/serial-devices')
+            assert status==200 and isinstance(decoded(body),list)
+            assert all(not x.startswith('/dev/ttyS') for x in decoded(body))
+            assert secure('manager/clock')[0]==200
+            assert decoded(secure('manager/clock')[1])['gateways']==[]
+            assert secure('gateways',{'name':'Invalid','connectionType':'usb','serialDevice':'/dev/mem'})[0]==400
+            assert secure('gateways',{'name':'Invalid','connectionType':'tcp','address':'127.0.0.1','port':PORT,'hasSSL':False,'authenticationKey':'fixture'})[0]==400
+            conf={'name':'Isolated test bus','connectionType':'tcp','address':'127.0.0.1','port':PORT,'hasSSL':False}
+            status,body=secure('gateways',conf)
+            assert status==201,(status,body[:300])
+            gid=decoded(body)['id']
+            eventually(lambda:any(g['id']==gid and g.get('state')=='Connected' for g in gateways()))
+            assert secure('gateways/'+gid+'/test',conf)[0] in (200,204)
+            metadata=decoded(secure('things/'+gid)[1])
+            assert '"Scan"' in json.dumps(metadata['actions'])
+            assert decoded(secure('manager/clock')[1])['gateways'][0]['enabled'] is False
+            time.sleep(6)
+            assert not clock_packets()
+            # A real multipart upload to the existing VLP endpoint, with synthetic data.
+            boundary='velbus-portable-test-boundary'
+            xml=b'<?xml version="1.0"?><VelbusLink><Settings><Name>Isolated fixture</Name></Settings><Modules/></VelbusLink>'
+            data=('--'+boundary+'\r\nContent-Disposition: form-data; name="file"; filename="fixture.vlp"\r\nContent-Type: application/xml\r\n\r\n').encode()+xml+('\r\n--'+boundary+'--\r\n').encode()
+            status,body=secure('vlp/upload?gatewayId='+gid,method='POST',raw_body=data,extra={'Content-Type':'multipart/form-data; boundary='+boundary})
+            assert status==201,(status,body[:300])
+            eventually(lambda:secure('vlp/download')[0]==200)
+            print('PASS portable serial list, TCP configuration, authenticated VLP upload/download and scan metadata')
+            status,body=secure('manager/clock/'+gid,{'enabled':True},method='PUT')
+            assert status==200,(status,body[:300])
+            eventually(lambda:len(clock_packets())>=3,seconds=18)
+            packets=clock_packets()
+            zone=ZoneInfo('Europe/Brussels')
+            now=datetime.datetime.now(zone)
+            valid=[now,now-datetime.timedelta(minutes=1)]
+            expected=[(bytes([0xD8,t.weekday(),t.hour,t.minute]),bytes([0xB7,t.day,t.month,t.year>>8,t.year&255]),bytes([0xAF,int(bool(t.dst()))])) for t in valid]
+            assert tuple(packets[:3]) in expected,(packets[:3],expected)
+            assert decoded(secure('manager/clock')[1])['gateways'][0]['lastSyncUtc']
+            print('PASS clock opt-in and actual timezone-correct clock frames')
+        finally:stop(p);log.close()
+        p,log=start('ui','off')
+        try:
+            eventually(lambda:any(g['id']==gid and g.get('state')=='Connected' for g in gateways()))
+            assert decoded(secure('manager/clock')[1])['gateways'][0]['enabled'] is True
+            assert (DATA/'manager-discovery-id').read_text().strip()==manager_id
+            assert (DATA/'manager-discovery-token').read_text().strip()==api_token
+            assert secure('manager/clock/'+gid,{'enabled':False},method='PUT')[0]==200
+            before=len(bus.seen)
+            status,body=secure('things/'+gid+'/actions/Scan',{'Scan':{'input':{}}})
+            assert status==201,(status,body[:300])
+            eventually(lambda:len(bus.seen)>before,seconds=15)
+            print('PASS clock settings and identity persist, scan command reaches synthetic bus')
+        finally:stop(p);log.close()
+        print('APP_SMOKE_PASS')
+        raise SystemExit(0)
     if os.environ.get('VELBUS_APP_PROFILE')=='simple':
         import datetime
         from zoneinfo import ZoneInfo

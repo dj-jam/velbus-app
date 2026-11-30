@@ -86,12 +86,17 @@ def build_simple_config(o):
     result["HaApp"]["ClockSync"] = enabled
     return result
 
+def build_portable_config():
+    config = build_config({"bus_mode": "existing", "raw_mode": "off"})
+    config["Manager"]["ConfigurationUI"] = {"Enabled": True}
+    return config
+
 def main():
     os.umask(0o077)
     data = pathlib.Path("/data")
     options_path = pathlib.Path(os.environ.get("MANAGER_SERIAL_OPTIONS_FILE", str(data / "options.json")))
     builder = build_simple_config if os.environ.get("VELBUS_APP_PROFILE") == "simple" else build_config
-    config = builder(json.loads(options_path.read_text()))
+    config = build_portable_config() if os.environ.get("VELBUS_APP_PROFILE") == "portable" else builder(json.loads(options_path.read_text()))
     root = data / ".manager-runtime"
     root.mkdir(mode=0o700, exist_ok=True)
     if root.is_symlink() or root.stat().st_uid != os.getuid():

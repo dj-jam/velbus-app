@@ -48,3 +48,16 @@ assert set(simple['schema'])=={'bus_mode','serial_device','gateway_host','gatewa
 assert all(simple[k] is False for k in ['host_network','full_access','usb','uart','hassio_api','homeassistant_api','auth_api','docker_api'])
 assert 'EXPOSE 8098\n' in (r/'release/Dockerfile.21-simple').read_text()
 print('PASS simplified HA configuration profile')
+
+p=yaml.safe_load((r/'.github/app-config.21-portable.template.yaml').read_text())
+assert p['options']=={} and p['schema']=={} and p['ports']=={}
+assert p['ingress'] and p['panel_admin'] and p['ingress_entry']=='manager-config/index.html'
+assert p['uart'] and p['udev'] and not p['usb']
+assert p['discovery']==['velbus'] and p['slug']==h['slug']
+assert all(p[k] is False for k in ['host_network','full_access','hassio_api','homeassistant_api','auth_api','docker_api'])
+n=(r/'runtime/nginx-portable.conf').read_text()
+assert 'allow 172.30.32.2;' in n and 'deny all;' in n and 'listen 8098;' in n and 'listen 8099;' in n
+assert '$manager_ui_write_denied' in n and '__VELBUS_API_BEARER__' in n
+assert 'Cache-Control "no-store"' in n
+assert 'unset MANAGER_SERIAL_OPTIONS_FILE' in (r/'runtime/launch21-portable.sh').read_text()
+print('PASS portable Ingress configuration, empty options and restricted serial access')

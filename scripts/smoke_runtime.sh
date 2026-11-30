@@ -5,7 +5,7 @@ set -euo pipefail
 container="velbus-app-ci-smoke-$$"
 profile=$(docker image inspect -f '{{index .Config.Labels "org.velbus.profile"}}' "$IMAGE")
 ready_path=/velbus-ui/index.html
-if [ "$profile" = headless ]; then ready_path=/velbus/api/v2/gateways; fi
+if [ "$profile" = headless ] || [ "$profile" = portable ]; then ready_path=/velbus/api/v2/gateways; fi
 data="$(mktemp -d)"
 cleanup() {
     result=$?
@@ -108,7 +108,15 @@ if [ -n "$(docker port "$container" 8098/tcp 2>/dev/null)" ]; then
     echo 'Internal API was unexpectedly published as a host port' >&2
     exit 1
 fi
-if [ "$profile" = headless ]; then
+if [ "$profile" = portable ]; then
+    test "$(docker exec "$container" ss -H -ltn | awk '$4 ~ /:4201$/ { print $4 }')" = "127.0.0.1:4201"
+    test -n "$(docker exec "$container" ss -H -ltn | awk '$4 ~ /:8099$/ { print $4 }')"
+    test "$(docker exec "$container" curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8099/manager-config/index.html)" = 403
+    test "$(docker exec "$container" curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:4201/manager-config/index.html)" = 200
+    test "$(docker exec "$container" curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8098/manager-config/index.html)" = 404
+    test "$(docker exec "$container" curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:4201/velbus/api/v2/manager/clock)" = 200
+    echo "PASS portable UI assets, clock API and Ingress access restriction"
+elif [ "$profile" = headless ]; then
     echo "Headless app: verify no frontend files and no Ingress listener"
     test "$(docker exec "$container" ss -H -ltn | awk '$4 ~ /:4201$/ { print $4 }')" = "127.0.0.1:4201"
     test -z "$(docker exec "$container" ss -H -ltn | awk '$4 ~ /:8099$/ { print $4 }')"
