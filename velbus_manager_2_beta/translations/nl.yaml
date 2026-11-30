@@ -1,7 +1,7 @@
 configuration:
   bus_mode:
     name: Busverbinding
-    description: Kies USB, TCP/IP of beheer bestaande verbindingen in de Manager.
+    description: Kies existing om opgeslagen verbindingen te behouden, usb of tcp voor één bus. De oude waarde ui is een compatibiliteitsalias.
   serial_device:
     name: USB-interface
     description: Selecteer de Velbus seriële USB-interface.

@@ -1,7 +1,7 @@
 name: Velbus Manager 2.1 Beta
-version: "2.1.0-beta.2"
+version: "2.1.0-beta.3"
 slug: velbus_manager_2_beta
-description: Velbus Manager 2.1 via USB of TCP/IP
+description: Velbus Manager 2.1 API-service via USB of TCP/IP (zonder webinterface)
 url: https://github.com/dj-jam/velbus-app
 arch:
   - amd64
@@ -11,13 +11,7 @@ startup: application
 boot: manual
 init: true
 timeout: 30
-ingress: true
-ingress_port: 8099
-ingress_entry: velbus-ui/index.html
-ingress_stream: true
-panel_title: Velbus Manager
-panel_icon: mdi:home-automation
-panel_admin: true
+ingress: false
 host_network: false
 discovery:
   - velbus
@@ -34,7 +28,7 @@ ports_description:
   27015/tcp: Optionele beveiligde rechtstreekse Velbus-verbinding
 backup: cold
 options:
-  bus_mode: ui
+  bus_mode: existing
   gateway_host: ""
   gateway_port: 27015
   gateway_tls: true
@@ -45,7 +39,7 @@ options:
   raw_key: ""
   log_level: Information
 schema:
-  bus_mode: list(ui|usb|tcp)
+  bus_mode: list(existing|usb|tcp|ui)
   gateway_host: str
   gateway_port: port
   gateway_tls: bool
