@@ -11,6 +11,9 @@ def version_parts(version):
 def is_portable(version):
     return version_parts(version) >= (2, 1, 0, 5)
 
+def is_testport(version):
+    return version_parts(version) >= (2, 1, 0, 6)
+
 def is_headless(version):
     return (2, 1, 0, 3) <= version_parts(version) < (2, 1, 0, 5)
 
@@ -19,6 +22,8 @@ def is_simple(version):
 
 def dockerfile(version):
     parts = version_parts(version)
+    if is_testport(version):
+        return "release/Dockerfile.21-testport"
     if is_portable(version):
         return "release/Dockerfile.21-portable"
     if is_simple(version):

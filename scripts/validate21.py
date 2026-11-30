@@ -61,3 +61,16 @@ assert '$manager_ui_write_denied' in n and '__VELBUS_API_BEARER__' in n
 assert 'Cache-Control "no-store"' in n
 assert 'unset MANAGER_SERIAL_OPTIONS_FILE' in (r/'runtime/launch21-portable.sh').read_text()
 print('PASS portable Ingress configuration, empty options and restricted serial access')
+
+testport=yaml.safe_load((r/'.github/app-config.21-testport.template.yaml').read_text())
+assert testport['ports']=={'8098/tcp':None} and testport['options']=={} and testport['schema']=={}
+assert testport['panel_admin'] and testport['ingress']
+assert all(testport[k] is False for k in ['host_network','full_access','hassio_api','homeassistant_api','auth_api','docker_api'])
+n=(r/'runtime/nginx-testport.conf').read_text()
+assert n.count('location = /manager-config/api-token')==1
+assert n.index('location = /manager-config/api-token')<n.index('listen 8098;')
+assert 'allow 172.30.32.2;' in n and 'deny all;' in n
+assert 'alias /data/manager-discovery-token;' in n and 'Cache-Control "no-store"' in n
+assert 'if ($http_x_velbus_configuration != "1") { return 403; }' in n
+assert '__VELBUS_API_BEARER__' in n
+print('PASS optional test API mapping and Ingress-only credential display')

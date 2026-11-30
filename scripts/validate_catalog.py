@@ -2,7 +2,7 @@
 from pathlib import Path
 import re
 import yaml
-from app_profile import is_headless, is_simple, is_portable
+from app_profile import is_headless, is_simple, is_portable, is_testport
 
 ROOT = Path(__file__).resolve().parents[1]
 repo = yaml.safe_load((ROOT / "repository.yaml").read_text())
@@ -35,7 +35,7 @@ if manifest.exists():
     assert d["host_network"] is False and d["full_access"] is False
     assert d["usb"] is False and d["uart"] == is_portable(d["version"])
     if is_portable(d["version"]): assert d["udev"] is True
-    assert d["ports"] == ({"27015/tcp": None} if d["version"].startswith("2.1.") and not is_simple(d["version"]) and not is_portable(d["version"]) else {})
+    assert d["ports"] == ({"8098/tcp": None} if is_testport(d["version"]) else {"27015/tcp": None} if d["version"].startswith("2.1.") and not is_simple(d["version"]) and not is_portable(d["version"]) else {})
     if is_portable(d["version"]):
         assert d["options"] == {} and d["schema"] == {}
     elif is_simple(d["version"]):

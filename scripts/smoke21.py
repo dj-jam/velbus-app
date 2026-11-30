@@ -173,6 +173,10 @@ try:
         assert req('/velbus/api/v2/gateways',port=8098,headers={'Authorization':'Bearer '+api_token})[0]==200
         assert req('/velbus/api/v2/gateways',port=8098,headers={'Authorization':'Bearer wrong'})[0]==401
         assert req('/velbus-ui/index.html',port=8098,headers={'Authorization':'Bearer '+api_token})[0]==404
+        if (APP/'wwwroot/manager-config/index.html').is_file():
+            assert req('/manager-config/api-token',port=8098,headers={'Authorization':'Bearer '+api_token,'X-Velbus-Configuration':'1'})[0]==404
+            assert req('/manager-config/api-token',port=8099,headers={'X-Velbus-Configuration':'1'})[0] in (403,404)
+
         ws_handshake(8098,api_token,101)
         ws_handshake(8098,None,401)
         assert (DATA/'velbus/.upgrade-test').read_text()=='preserve'
