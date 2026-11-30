@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0-beta.5
+
+- Approved compiled Manager beta image for Home Assistant Apps.
+- Portable Manager settings interface through Home Assistant Ingress; empty app options. USB/TCP, scan, VLP import, clock and security. No raw bus listener.
+- Ingress-only admin UI; raw host port disabled by default.
+- USB device selection is restricted to serial USB interfaces.
+
 ## 2.1.0-beta.4
 
 - Approved compiled Manager beta image for Home Assistant Apps.

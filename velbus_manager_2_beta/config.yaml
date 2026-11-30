@@ -1,7 +1,7 @@
 name: Velbus Manager 2.1 Beta
-version: "2.1.0-beta.4"
+version: "2.1.0-beta.5"
 slug: velbus_manager_2_beta
-description: Velbus Manager 2.1 API-service via USB of TCP/IP (zonder webinterface)
+description: Velbus Manager 2.1 — universele configuratie via USB of TCP/IP
 url: https://github.com/dj-jam/velbus-app
 arch:
   - amd64
@@ -11,7 +11,13 @@ startup: application
 boot: manual
 init: true
 timeout: 30
-ingress: false
+ingress: true
+ingress_port: 8099
+ingress_entry: manager-config/index.html
+ingress_stream: true
+panel_title: Velbus Manager
+panel_icon: mdi:lan
+panel_admin: true
 host_network: false
 discovery:
   - velbus
@@ -21,22 +27,10 @@ auth_api: false
 docker_api: false
 full_access: false
 usb: false
-uart: false
+uart: true
+udev: true
 ports: {}
 backup: cold
-options:
-  bus_mode: usb
-  gateway_host: ""
-  gateway_port: 27015
-  gateway_tls: true
-  gateway_key: ""
-  clock_sync: false
-schema:
-  bus_mode: list(usb|tcp)
-  serial_device: device(subsystem=tty)?
-  gateway_host: str
-  gateway_port: port
-  gateway_tls: bool
-  gateway_key: password
-  clock_sync: bool
+options: {}
+schema: {}
 image: "ghcr.io/dj-jam/velbus-manager2-ha"
