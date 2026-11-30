@@ -1,3 +1,12 @@
+# Developer API documentation
+
+- [Manager 2.1 Beta 6 — API guide](docs/api/2.1.0-beta.6/README.md)
+- [Complete REST endpoint index](docs/api/2.1.0-beta.6/endpoints.md)
+- [OpenAPI 3.0 specification](docs/api/2.1.0-beta.6/openapi.json)
+- [velbus-aio / Home Assistant Supervisor discovery integration guide](docs/home-assistant-discovery.md)
+
+For Home Assistant Apps, Supervisor discovery is the preferred integration path: the internal API on port 8098 uses the installation-specific Bearer token and does not need a published host port. See the integration guide for the work required before disabling a temporary port 4201 mapping.
+
 # Universal Manager configuration (2.1.0-beta.5 and newer)
 
 The app configuration tab is empty. Open the Manager web interface through Home Assistant Ingress. The portable configuration frontend uses the Manager REST and WebSocket API, not Signum-specific Home Assistant WebSocket commands.

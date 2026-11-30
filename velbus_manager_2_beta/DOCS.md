@@ -1,3 +1,7 @@
+## Developer API reference
+
+See the [versioned API guide](../docs/api/2.1.0-beta.6/README.md), [OpenAPI specification](../docs/api/2.1.0-beta.6/openapi.json) and [automatic Home Assistant discovery implementation guide](../docs/home-assistant-discovery.md).
+
 # Universal Manager configuration (2.1.0-beta.5 and newer)
 
 The app configuration tab is empty. Open the Manager web interface through Home Assistant Ingress. The portable configuration frontend uses the Manager REST and WebSocket API, not Signum-specific Home Assistant WebSocket commands.
