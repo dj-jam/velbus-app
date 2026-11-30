@@ -22,7 +22,17 @@ with tarfile.open(a.archive, "r:gz") as tar:
         names.add(normalized)
         assert not any(normalized.endswith(e) for e in (".cs", ".ts", ".pdb", ".env", ".map", ".sln", ".csproj"))
         assert not any(part in (".git", ".ssh", "secret", "src", "node_modules") for part in path.parts)
-    assert "Velbus.Signum.Release.dll" in names
     assert "wwwroot/velbus-ui/index.html" in names
-    assert any(name.endswith(".deps.json") for name in names)
+    if "Velbus.Signum.Release.dll" in names:
+        assert any(name.endswith(".deps.json") for name in names)
+    else:
+        assert "Velbus.Signum.Release" in names
+        assert "appsettings.json" in names
+        member = next(m for m in tar.getmembers() if str(PurePosixPath(m.name)).removeprefix("./") == "Velbus.Signum.Release")
+        assert member.mode & 0o111
+        with tar.extractfile(member) as f:
+            header = f.read(20)
+        assert header[:4] == b"\x7fELF" and header[4] == 2
+        assert int.from_bytes(header[18:20], "little") in (62, 183)
+        assert not any(name.endswith(".dll") for name in names)
 print(f"PASS compiled-only archive: {len(names)} files, {size} bytes")

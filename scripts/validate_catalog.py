@@ -16,7 +16,7 @@ manifest = ROOT / "velbus_manager_2_beta" / "config.yaml"
 if manifest.exists():
     d = yaml.safe_load(manifest.read_text())
     assert d["image"] == "ghcr.io/dj-jam/velbus-manager2-ha"
-    assert re.fullmatch(r"0\.\d+\.\d+-beta\.\d+", d["version"])
+    assert re.fullmatch(r"(?:0\.\d+\.\d+|2\.1\.\d+)-beta\.\d+", d["version"])
     assert d["slug"] == "velbus_manager_2_beta"
     assert d["arch"] == ["amd64", "aarch64"]
     assert d["ingress"] and d["panel_admin"]
@@ -26,7 +26,9 @@ if manifest.exists():
     assert d["boot"] == "manual" and d["stage"] == "experimental"
     assert d["host_network"] is False and d["full_access"] is False
     assert d["usb"] is False and d["uart"] is False
-    assert d["ports"] == {}
+    assert d["ports"] == ({"27015/tcp": None} if d["version"].startswith("2.1.") else {})
+    if d["version"].startswith("2.1."):
+        assert d["options"]["raw_mode"] == "off" and d["options"]["bus_mode"] == "ui"
     assert d["schema"]["serial_devices"] == ["device(subsystem=tty)"]
 runtime = (ROOT / "runtime" / "launch.sh").read_text()
 dockerfile = (ROOT / "release" / "Dockerfile").read_text()

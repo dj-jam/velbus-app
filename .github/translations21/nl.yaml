@@ -1,0 +1,27 @@
+configuration:
+  bus_mode:
+    name: Busverbinding
+    description: Kies USB, TCP/IP of beheer bestaande verbindingen in de Manager.
+  serial_device:
+    name: USB-interface
+    description: Selecteer de Velbus seriële USB-interface.
+  gateway_host:
+    name: IP-adres Velbus-gateway
+  gateway_port:
+    name: TCP-poort Velbus-gateway
+  gateway_tls:
+    name: TLS gebruiken
+  gateway_key:
+    name: Authenticatiesleutel gateway
+  replace_transport:
+    name: Transportwissel bevestigen
+    description: Alleen inschakelen als de bestaande installatie fysiek dezelfde bus blijft.
+  raw_mode:
+    name: Rechtstreekse buscommunicatie
+    description: Uit, alleen lezen, of exclusieve onderhoudsmodus.
+  raw_key:
+    name: Toegangssleutel rechtstreekse bus
+  log_level:
+    name: Logniveau
+network:
+  27015/tcp: Beveiligde rechtstreekse Velbus-verbinding (optioneel)

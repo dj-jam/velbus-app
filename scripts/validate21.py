@@ -1,0 +1,23 @@
+"""Validate the unreleased 2.1 app template without promoting the catalog."""
+from pathlib import Path
+import yaml
+r=Path(__file__).resolve().parents[1]
+c=yaml.safe_load((r/'.github/app-config.21.template.yaml').read_text())
+assert c['slug']=='velbus_manager_2_beta' and c['image']=='ghcr.io/dj-jam/velbus-manager2-ha'
+assert c['arch']==['amd64','aarch64'] and c['version']=='__VERSION__'
+assert c['ingress'] and c['panel_admin'] and c['discovery']==['velbus']
+assert c['ports']=={'27015/tcp':None} and c['options']['raw_mode']=='off'
+assert c['options']['bus_mode']=='ui' and c['schema']['bus_mode']=='list(ui|usb|tcp)'
+for k in ['host_network','full_access','usb','uart','hassio_api','homeassistant_api','auth_api','docker_api']:
+    assert c[k] is False
+s=(r/'runtime/launch21.sh').read_text()
+assert 'exec gosu app "$0" "$@"' in s
+assert '127.0.0.1:4201' in s and '/app/Velbus.Signum.Release &' in s
+assert 'setup_discovery_identity' in s and 'register_supervisor_discovery' in s
+assert 'check_discovery_api_ready' in s and 'trap shutdown_gracefully INT TERM' in s
+assert 'python3 /app/ha-app/prepare_config.py' in s
+n=(r/'runtime/nginx.conf').read_text()
+assert 'allow 172.30.32.2;' in n and 'deny all;' in n
+assert 'listen 8098;' in n and '__VELBUS_API_BEARER__' in n
+assert 'EXPOSE 8098 8099 27015' in (r/'release/Dockerfile.21').read_text()
+print('PASS Manager 2.1 candidate template and security contract')

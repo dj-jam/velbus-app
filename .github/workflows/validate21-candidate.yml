@@ -1,0 +1,65 @@
+name: Validate Manager 2.1 candidate (no publication)
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Private compiled candidate, e.g. 2.1.0-beta.1
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: velbus-app-21-candidate-${{ inputs.version }}
+  cancel-in-progress: false
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-latest
+          - arch: aarch64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch exact compiled candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^2\.1\.[0-9]+-beta\.[0-9]+$ ]]
+          archive="velbus-manager2-runtime-v$VERSION-$ARCH.tar.gz"
+          mkdir -p /tmp/release-assets payload
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$archive" --pattern SHA256SUMS --dir /tmp/release-assets
+          (cd /tmp/release-assets; grep -F "  $archive" SHA256SUMS | sha256sum -c -)
+          python3 scripts/verify_payload.py "/tmp/release-assets/$archive"
+          tar -xzf "/tmp/release-assets/$archive" -C payload --no-same-owner --no-same-permissions
+          test -x payload/Velbus.Signum.Release
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: release/Dockerfile.21
+          platforms: ${{ matrix.platform }}
+          push: false
+          load: true
+          tags: velbus-app21-candidate:local
+          build-args: |
+            BUILD_ARCH=${{ matrix.arch }}
+            BUILD_VERSION=${{ inputs.version }}
+          provenance: false
+      - name: Existing Supervisor auth, root-owned data and restart
+        env:
+          IMAGE: velbus-app21-candidate:local
+        run: bash scripts/smoke_runtime.sh
+      - name: Manager 2.1 isolated synthetic transport
+        run: |
+          docker run --rm --network none --security-opt=no-new-privileges \
+            --mount "type=bind,source=$PWD/scripts/smoke21.py,target=/tmp/smoke21.py,readonly" \
+            --entrypoint python3 velbus-app21-candidate:local -u /tmp/smoke21.py

@@ -2,7 +2,7 @@
 
 Official-format Home Assistant App repository for **Velbus Manager 2.0 Beta**.
 
-This public repository contains the Home Assistant installation manifest, the
+This repository contains the Home Assistant installation manifest, the
 runtime packaging recipe and release automation. **The Manager source code is
 kept in a separate private repository.** Releases contain only compiled runtime
 artifacts. This is experimental software, not suitable for production systems.
@@ -51,3 +51,16 @@ The network API is **only** available on Docker-internal port 8098 and is
 protected with a bearer token, including the WebSocket handshake. Ingress
 remains admin-only; port 4201 is never published. Official Home Assistant Core
 support for the discovery message must be implemented upstream separately.
+
+## Manager 2.1 candidate
+
+The next experimental update is **2.1.0-beta.1**. The app keeps the existing
+slug, discovery identity, API token, admin-only Ingress and data volume.
+The candidate uses self-contained Linux AMD64/ARM64 executables and a
+compiled Angular UI. The configuration adds UI/USB/TCP selection and
+optional TLS-authenticated raw TCP on 27015 (disabled by default).
+The separate 2.1 release recipe does not contain any Manager source.
+The current catalog version remains unchanged until both platform images
+have passed acceptance and the existing promotion gate succeeds.
+Physical USB, real Supervisor and full raw-client compatibility remain
+experimental; do not use on production systems.

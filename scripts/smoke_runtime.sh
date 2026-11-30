@@ -123,7 +123,7 @@ docker exec "$container" sh -ceu '
     for proc in /proc/[0-9]*/comm; do
         comm="$(cat "$proc" 2>/dev/null || true)"
         case "$comm" in
-            dotnet) found_dotnet=yes ;;
+            dotnet|Velbus.Signum.R) found_dotnet=yes ;;
             nginx) found_nginx=yes ;;
             *) continue ;;
         esac
