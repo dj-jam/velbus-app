@@ -20,4 +20,20 @@ n=(r/'runtime/nginx.conf').read_text()
 assert 'allow 172.30.32.2;' in n and 'deny all;' in n
 assert 'listen 8098;' in n and '__VELBUS_API_BEARER__' in n
 assert 'EXPOSE 8098 8099 27015' in (r/'release/Dockerfile.21').read_text()
-print('PASS Manager 2.1 candidate template and security contract')
+h=yaml.safe_load((r/'.github/app-config.21-headless.template.yaml').read_text())
+assert h['ingress'] is False and h['discovery']==['velbus']
+assert not any(k.startswith(('ingress_', 'panel_')) for k in h)
+assert h['slug']==c['slug'] and h['ports']==c['ports']
+assert h['options']['bus_mode']=='existing' and h['schema']['bus_mode']=='list(existing|usb|tcp|ui)'
+assert all(h[k] is False for k in ['host_network','full_access','usb','uart','hassio_api','homeassistant_api','auth_api','docker_api'])
+headless=(r/'runtime/nginx-headless.conf').read_text()
+assert 'listen 8099;' not in headless and 'listen 8098;' in headless
+assert '__VELBUS_API_BEARER__' in headless and 'location / { return 404; }' in headless
+launcher=(r/'runtime/launch21-headless.sh').read_text()
+assert '127.0.0.1:4201/velbus/api/v2/gateways' in launcher
+assert 'velbus-ui/index.html' not in launcher
+assert 'setup_discovery_identity' in launcher and 'register_supervisor_discovery' in launcher
+assert 'check_discovery_api_ready' in launcher and 'trap shutdown_gracefully INT TERM' in launcher
+docker=(r/'release/Dockerfile.21-headless').read_text()
+assert 'EXPOSE 8098 27015' in docker and 'test ! -e /app/wwwroot' in docker
+print('PASS Manager 2.1 UI and headless template/security contracts')

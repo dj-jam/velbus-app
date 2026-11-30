@@ -1,5 +1,7 @@
 # Velbus APP
 
+**From 2.1.0-beta.3:** this is a headless Manager API service. Configure it under Home Assistant Settings → Apps → Velbus Manager → Configuration; no web UI or sidebar panel is installed. Existing connections are preserved using `existing` (legacy `ui` is also accepted). Choose USB or TCP for a single physical bus. Existing multi-gateway installations must use `existing`; advanced gateway/module management requires the authenticated API. Raw TCP remains disabled by default.
+
 Official-format Home Assistant App repository for **Velbus Manager 2.0 Beta**.
 
 This repository contains the Home Assistant installation manifest, the
@@ -14,7 +16,7 @@ Install app → ⋮ → Repositories**, add:
 
 `https://github.com/dj-jam/velbus-app`
 
-Then install **Velbus Manager 2.0 Beta** and open it using Home Assistant Ingress.
+Then install **Velbus Manager 2.1 Beta**. For 2.1.0-beta.3 and newer, use the app Configuration tab; older builds have a web UI through Ingress.
 The app does not open a host port or provide Home Assistant Core's Velbus
 integration automatically. Physical bus access is optional and must be assigned
 in the app's Configuration tab.
@@ -33,8 +35,7 @@ in the app's Configuration tab.
 
 **Never expose a new app version before its image exists and can be pulled
 without credentials.** A release does not deploy to any user or change any
-running Manager. The app uses an admin-only, Ingress-only UI and saves its
-configuration under `/data`.
+running Manager. The current app is headless and saves its configuration under `/data`. Older versions offered an admin-only Ingress UI.
 
 ## Testing and limitations
 

@@ -3,6 +3,9 @@
 set -euo pipefail
 : "${IMAGE:?Set IMAGE to the freshly built image tag}"
 container="velbus-app-ci-smoke-$$"
+profile=$(docker image inspect -f '{{index .Config.Labels "org.velbus.profile"}}' "$IMAGE")
+ready_path=/velbus-ui/index.html
+if [ "$profile" = headless ]; then ready_path=/velbus/api/v2/gateways; fi
 data="$(mktemp -d)"
 cleanup() {
     result=$?
@@ -34,7 +37,7 @@ for attempt in $(seq 1 65); do
         exit 1
     fi
     if docker exec "$container" curl -fsS --max-time 2 \
-        http://127.0.0.1:4201/velbus-ui/index.html -o /dev/null 2>/dev/null; then
+        "http://127.0.0.1:4201$ready_path" -o /dev/null 2>/dev/null; then
         ready=yes
         break
     fi
@@ -73,6 +76,14 @@ if [ "$ws_code" != 101 ]; then
     exit 1
 fi
 echo "Checking internal API isolation, bearer token and WebSocket"
+# API proxy may start slightly after the loopback backend.
+proxy_ready=no
+for attempt in $(seq 1 20); do
+    code=$(docker exec "$container" curl -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:8098/velbus/api/v2/gateways 2>/dev/null || true)
+    if [ "$code" = 401 ]; then proxy_ready=yes; break; fi
+    sleep 1
+done
+test "$proxy_ready" = yes
 docker exec "$container" sh -ceu '
     token=$(cat /data/manager-discovery-token)
     id=$(cat /data/manager-discovery-id)
@@ -97,25 +108,37 @@ if [ -n "$(docker port "$container" 8098/tcp 2>/dev/null)" ]; then
     echo 'Internal API was unexpectedly published as a host port' >&2
     exit 1
 fi
-echo "App data is writable; waiting for admin-only Ingress proxy to start"
-# No external backend listener and no unrestricted nginx access.
-nginx_ready=no
-for attempt in $(seq 1 20); do
-    code="$(docker exec "$container" curl -s -o /dev/null -w '%{http_code}' \
-      http://127.0.0.1:8099/velbus-ui/index.html 2>/dev/null || true)"
-    if [ "$code" = 403 ]; then nginx_ready=yes; break; fi
-    sleep 1
-done
-if [ "$nginx_ready" != yes ]; then
-    echo "Ingress proxy did not deny unauthenticated loopback: $code" >&2
-    exit 1
+if [ "$profile" = headless ]; then
+    echo "Headless app: verify no frontend files and no Ingress listener"
+    test "$(docker exec "$container" ss -H -ltn | awk '$4 ~ /:4201$/ { print $4 }')" = "127.0.0.1:4201"
+    test -z "$(docker exec "$container" ss -H -ltn | awk '$4 ~ /:8099$/ { print $4 }')"
+    docker exec "$container" sh -ceu '
+        test ! -e /app/wwwroot
+        test "$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:4201/velbus-ui/index.html)" = 404
+        test "$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8098/)" = 404
+    '
+    echo "PASS no UI or Ingress listener; inspecting process identities"
+else
+    echo "App data is writable; waiting for admin-only Ingress proxy to start"
+    # No external backend listener and no unrestricted nginx access.
+    nginx_ready=no
+    for attempt in $(seq 1 20); do
+        code="$(docker exec "$container" curl -s -o /dev/null -w '%{http_code}' \
+          http://127.0.0.1:8099/velbus-ui/index.html 2>/dev/null || true)"
+        if [ "$code" = 403 ]; then nginx_ready=yes; break; fi
+        sleep 1
+    done
+    if [ "$nginx_ready" != yes ]; then
+        echo "Ingress proxy did not deny unauthenticated loopback: $code" >&2
+        exit 1
+    fi
+    docker exec "$container" sh -ceu '
+        test "$(ss -H -ltn | awk '\''$4 ~ /:4201$/ { print $4 }'\'')" = "127.0.0.1:4201"
+        code=$(curl -sS -o /dev/null -w "%{http_code}" http://127.0.0.1:8099/velbus-ui/index.html)
+        test "$code" = 403
+    '
+    echo "Ingress denied unauthorized access; inspecting process identities"
 fi
-docker exec "$container" sh -ceu '
-    test "$(ss -H -ltn | awk '\''$4 ~ /:4201$/ { print $4 }'\'')" = "127.0.0.1:4201"
-    code=$(curl -sS -o /dev/null -w "%{http_code}" http://127.0.0.1:8099/velbus-ui/index.html)
-    test "$code" = 403
-'
-echo "Ingress denied unauthorized access; inspecting process identities"
 docker exec "$container" sh -ceu '
     appuid="$(id -u app)"
     found_dotnet=no
@@ -156,7 +179,7 @@ for attempt in $(seq 1 65); do
         exit 1
     fi
     if docker exec "$container" curl -fsS --max-time 2 \
-        http://127.0.0.1:4201/velbus-ui/index.html -o /dev/null 2>/dev/null; then
+        "http://127.0.0.1:4201$ready_path" -o /dev/null 2>/dev/null; then
         restarted=yes
         break
     fi

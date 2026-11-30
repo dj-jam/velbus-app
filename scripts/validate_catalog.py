@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 import yaml
+from app_profile import is_headless
 
 ROOT = Path(__file__).resolve().parents[1]
 repo = yaml.safe_load((ROOT / "repository.yaml").read_text())
@@ -19,16 +20,21 @@ if manifest.exists():
     assert re.fullmatch(r"(?:0\.\d+\.\d+|2\.1\.\d+)-beta\.\d+", d["version"])
     assert d["slug"] == "velbus_manager_2_beta"
     assert d["arch"] == ["amd64", "aarch64"]
-    assert d["ingress"] and d["panel_admin"]
+    if is_headless(d["version"]):
+        assert d["ingress"] is False
+        assert not any(k.startswith(("ingress_", "panel_")) for k in d)
+    else:
+        assert d["ingress"] and d["panel_admin"]
+        assert d["ingress_entry"] == "velbus-ui/index.html"
     assert d["discovery"] == ["velbus"]
     assert d["hassio_api"] is False and d["homeassistant_api"] is False
-    assert d["ingress_entry"] == "velbus-ui/index.html", "Ingress entry must be relative to avoid doubled slashes"
     assert d["boot"] == "manual" and d["stage"] == "experimental"
     assert d["host_network"] is False and d["full_access"] is False
     assert d["usb"] is False and d["uart"] is False
     assert d["ports"] == ({"27015/tcp": None} if d["version"].startswith("2.1.") else {})
     if d["version"].startswith("2.1."):
-        assert d["options"]["raw_mode"] == "off" and d["options"]["bus_mode"] == "ui"
+        assert d["options"]["raw_mode"] == "off"
+        assert d["options"]["bus_mode"] == ("existing" if is_headless(d["version"]) else "ui")
     assert d["schema"]["serial_devices"] == ["device(subsystem=tty)"]
 runtime = (ROOT / "runtime" / "launch.sh").read_text()
 dockerfile = (ROOT / "release" / "Dockerfile").read_text()

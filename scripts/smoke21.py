@@ -122,9 +122,19 @@ def start(mode,raw):
     log=open('/tmp/manager-app-'+mode+'-'+raw+'.log','wb')
     p=subprocess.Popen([str(APP/'ha-app/launch.sh')],stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
     try:
-        eventually(lambda:req('/velbus-ui/index.html')[0]==200)
-        eventually(lambda:req('/',port=8099)[0]==403)
+        eventually(lambda:req('/velbus/api/v2/gateways')[0]==200)
         eventually(lambda:req('/velbus/api/v2/gateways',port=8098)[0]==401)
+        if (APP/'wwwroot/velbus-ui/index.html').is_file():
+            assert req('/velbus-ui/index.html')[0]==200
+            eventually(lambda:req('/',port=8099)[0]==403)
+        else:
+            assert not (APP/'wwwroot').exists()
+            assert req('/velbus-ui/index.html')[0]==404
+            try:
+                s=socket.create_connection(('127.0.0.1',8099),timeout=1)
+            except ConnectionRefusedError:pass
+            else:s.close();raise AssertionError('headless app must not listen on Ingress port')
+            assert req('/',port=8098)[0]==404
         if mode=='tcp':
             eventually(lambda:next((g for g in gateways() if g.get('state')=='Connected'),None))
         return p,log
@@ -165,7 +175,7 @@ try:
             s=socket.create_connection(('127.0.0.1',27015),timeout=1)
         except ConnectionRefusedError:pass
         else:s.close();raise AssertionError('raw port must default off')
-        print('PASS default off; API, embedded profiles, web UI, WS upgrade, nginx rejects non-Supervisor')
+        print('PASS default raw off; API, embedded profiles, expected UI profile and WS authentication')
     finally:stop(p);log.close()
     p,log=start('tcp','read_only')
     try:

@@ -1,10 +1,12 @@
 """Verify that uploaded archive is runtime-only and safe to unpack."""
 import argparse
+from app_profile import is_headless
 from pathlib import PurePosixPath
 import tarfile
 
 p = argparse.ArgumentParser()
 p.add_argument("archive")
+p.add_argument("--version", help="Enforce the version-specific frontend profile")
 a = p.parse_args()
 with tarfile.open(a.archive, "r:gz") as tar:
     names = set()
@@ -22,7 +24,11 @@ with tarfile.open(a.archive, "r:gz") as tar:
         names.add(normalized)
         assert not any(normalized.endswith(e) for e in (".cs", ".ts", ".pdb", ".env", ".map", ".sln", ".csproj"))
         assert not any(part in (".git", ".ssh", "secret", "src", "node_modules") for part in path.parts)
-    assert "wwwroot/velbus-ui/index.html" in names
+    headless = a.version is not None and is_headless(a.version)
+    if headless:
+        assert not any(name.startswith("wwwroot/") for name in names), "Headless payload includes frontend files"
+    else:
+        assert "wwwroot/velbus-ui/index.html" in names
     if "Velbus.Signum.Release.dll" in names:
         assert any(name.endswith(".deps.json") for name in names)
     else:

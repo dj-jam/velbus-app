@@ -27,6 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fetch exact compiled candidate
+        id: candidate
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
@@ -38,14 +39,15 @@ jobs:
           mkdir -p /tmp/release-assets payload
           gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$archive" --pattern SHA256SUMS --dir /tmp/release-assets
           (cd /tmp/release-assets; grep -F "  $archive" SHA256SUMS | sha256sum -c -)
-          python3 scripts/verify_payload.py "/tmp/release-assets/$archive"
+          python3 scripts/verify_payload.py "/tmp/release-assets/$archive" --version "$VERSION"
           tar -xzf "/tmp/release-assets/$archive" -C payload --no-same-owner --no-same-permissions
           test -x payload/Velbus.Signum.Release
+          echo "dockerfile=$(python3 scripts/app_profile.py "$VERSION")" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
           context: .
-          file: release/Dockerfile.21
+          file: ${{ steps.candidate.outputs.dockerfile }}
           platforms: ${{ matrix.platform }}
           push: false
           load: true

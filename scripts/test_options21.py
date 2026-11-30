@@ -11,6 +11,9 @@ class Options(unittest.TestCase):
         with self.assertRaises(ValueError):self.good(opts)
     def test_ui_default(self):
         c=self.good({});self.assertEqual(c['BusMode'],'ui');self.assertEqual(c['Raw']['Mode'],'off')
+    def test_existing_and_legacy_alias(self):
+        self.assertEqual(self.good({"bus_mode":"existing"}),self.good({"bus_mode":"ui"}))
+    def test_existing_raw_rejected(self):self.invalid({"bus_mode":"existing","raw_mode":"read_only","raw_key":"synthetic-fixture-key"})
     def test_usb(self):
         self.assertEqual(self.good({'bus_mode':'usb','serial_device':'/dev/serial/by-id/usb-fixture'})['SerialDevice'],'/dev/serial/by-id/usb-fixture')
     def test_usb_missing(self):self.invalid({'bus_mode':'usb'})

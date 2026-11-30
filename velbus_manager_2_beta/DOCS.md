@@ -1,3 +1,14 @@
+# Headless Manager (2.1.0-beta.3 and newer)
+
+Configure the Manager through the Home Assistant app Configuration tab.
+- `existing`: keep the saved gateway configuration and IDs; `ui` is a legacy alias.
+- `usb`: select the permitted USB serial device; `tcp`: set the gateway IP, port, TLS and authentication key.
+- Explicit transport replacement is required for a different endpoint and is only safe on the same physical bus.
+- Single-gateway options do not replace multi-gateway installations; use existing mode for these. Scans, VLP imports and advanced configuration are API operations.
+- The web interface and Ingress are not included. Supervisor discovery advertises the private bearer-authenticated API on 8098. Raw TCP on 27015 is optional, authenticated and disabled by default.
+
+Previous experimental versions included a web interface; the earlier documentation below applies to those versions.
+
 # Velbus Manager 2.0 Beta
 
 ## Getting started

@@ -10,7 +10,9 @@ import sys
 import tempfile
 
 def build_config(o):
-    mode = o.get("bus_mode", "ui")
+    mode = o.get("bus_mode", "existing")
+    if mode == "existing":
+        mode = "ui"  # Preserve legacy stored gateway identities.
     raw = o.get("raw_mode", "off")
     if mode not in ("ui", "usb", "tcp") or raw not in ("off", "read_only", "maintenance"):
         raise ValueError("Invalid bus/raw mode")
