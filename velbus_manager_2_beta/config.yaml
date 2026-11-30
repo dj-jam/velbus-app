@@ -1,8 +1,8 @@
-name: "Velbus Manager 2.0 Beta"
-version: "0.1.0-beta.6"
-slug: "velbus_manager_2_beta"
-description: "Velbus Manager 2.0 voor Home Assistant OS — experimenteel"
-url: "https://github.com/dj-jam/velbus-app"
+name: Velbus Manager 2.1 Beta
+version: "2.1.0-beta.1"
+slug: velbus_manager_2_beta
+description: Velbus Manager 2.1 via USB of TCP/IP
+url: https://github.com/dj-jam/velbus-app
 arch:
   - amd64
   - aarch64
@@ -13,9 +13,10 @@ init: true
 timeout: 30
 ingress: true
 ingress_port: 8099
-ingress_entry: "velbus-ui/index.html"
-panel_title: "Velbus Manager Beta"
-panel_icon: "mdi:home-automation"
+ingress_entry: velbus-ui/index.html
+ingress_stream: true
+panel_title: Velbus Manager
+panel_icon: mdi:home-automation
 panel_admin: true
 host_network: false
 discovery:
@@ -27,11 +28,33 @@ docker_api: false
 full_access: false
 usb: false
 uart: false
-ports: {}
-options:
-  serial_devices: []
-schema:
-  serial_devices:
-    - "device(subsystem=tty)"
+ports:
+  27015/tcp: null
+ports_description:
+  27015/tcp: Optionele beveiligde rechtstreekse Velbus-verbinding
 backup: cold
+options:
+  bus_mode: ui
+  gateway_host: ""
+  gateway_port: 27015
+  gateway_tls: true
+  gateway_key: ""
+  serial_devices: []
+  replace_transport: false
+  raw_mode: "off"
+  raw_key: ""
+  log_level: Information
+schema:
+  bus_mode: list(ui|usb|tcp)
+  gateway_host: str
+  gateway_port: port
+  gateway_tls: bool
+  gateway_key: password
+  serial_device: device(subsystem=tty)?
+  serial_devices:
+    - device(subsystem=tty)
+  replace_transport: bool
+  raw_mode: list(off|read_only|maintenance)
+  raw_key: password
+  log_level: list(Information|Warning|Error|Debug)
 image: "ghcr.io/dj-jam/velbus-manager2-ha"
