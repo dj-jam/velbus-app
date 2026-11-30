@@ -1,27 +1,22 @@
 configuration:
   bus_mode:
-    name: Busverbinding
-    description: Kies existing om opgeslagen verbindingen te behouden, usb of tcp voor één bus. De oude waarde ui is een compatibiliteitsalias.
+    name: Verbindingstype
+    description: Kies USB of TCP/IP. Zolang geen USB-interface of IP-adres is ingevuld, wordt geen nieuwe busverbinding gemaakt.
   serial_device:
     name: USB-interface
-    description: Selecteer de Velbus seriële USB-interface.
+    description: Selecteer de seriële interface wanneer je USB gebruikt.
   gateway_host:
-    name: IP-adres Velbus-gateway
+    name: IP-adres
+    description: Alleen voor TCP/IP.
   gateway_port:
-    name: TCP-poort Velbus-gateway
+    name: TCP-poort
+    description: Standaard 27015.
   gateway_tls:
-    name: TLS gebruiken
+    name: TLS
+    description: Gebruik een beveiligde TCP/IP-verbinding.
   gateway_key:
-    name: Authenticatiesleutel gateway
-  replace_transport:
-    name: Transportwissel bevestigen
-    description: Alleen inschakelen als de bestaande installatie fysiek dezelfde bus blijft.
-  raw_mode:
-    name: Rechtstreekse buscommunicatie
-    description: Uit, alleen lezen, of exclusieve onderhoudsmodus.
-  raw_key:
-    name: Toegangssleutel rechtstreekse bus
-  log_level:
-    name: Logniveau
-network:
-  27015/tcp: Beveiligde rechtstreekse Velbus-verbinding (optioneel)
+    name: Authenticatiesleutel
+    description: Sleutel van de gateway, indien vereist. Alleen voor TCP/IP met TLS.
+  clock_sync:
+    name: Kloksynchronisatie
+    description: Synchroniseer datum, tijd en zomer-/wintertijd bij verbinding en elk uur volgens de Home Assistant-tijdzone. Standaard uit.
