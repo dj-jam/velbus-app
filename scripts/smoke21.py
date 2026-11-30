@@ -113,14 +113,14 @@ def stop(p):
         assert p.returncode==0, ('graceful stop',p.returncode)
     except subprocess.TimeoutExpired:p.kill();p.wait(3)
 
-def start(mode,raw):
+def start(mode,raw,clock=False):
     opts={'bus_mode':mode,'gateway_host':'127.0.0.1','gateway_port':PORT,'gateway_tls':False,
         'gateway_key':'','serial_devices':[],'replace_transport':False,'raw_mode':raw,
-        'raw_key':KEY if raw!='off' else '', 'log_level':'Warning'}
+        'raw_key':KEY if raw!='off' else '', 'log_level':'Warning', 'clock_sync':clock}
     # Synthetic test only: the app gets the same options structure Supervisor writes.
     (DATA/'options.json').write_text(json.dumps(opts))
     log=open('/tmp/manager-app-'+mode+'-'+raw+'.log','wb')
-    p=subprocess.Popen([str(APP/'ha-app/launch.sh')],stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+    p=subprocess.Popen([str(APP/'ha-app/launch.sh')],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,env={**os.environ,'TZ':'Europe/Brussels'})
     try:
         eventually(lambda:req('/velbus/api/v2/gateways')[0]==200)
         eventually(lambda:req('/velbus/api/v2/gateways',port=8098)[0]==401)
@@ -155,7 +155,7 @@ try:
     DATA.mkdir(exist_ok=True)
     (DATA/'velbus').mkdir(exist_ok=True)
     (DATA/'velbus/.upgrade-test').write_text('preserve')
-    p,log=start('ui','off')
+    p,log=start('usb' if os.environ.get('VELBUS_APP_PROFILE')=='simple' else 'ui','off')
     try:
         assert gateways()==[]
         s,b=req('/velbus/api/v2/module-profiles/VMB4RYLD-20/0x2542/manager21')
@@ -177,6 +177,45 @@ try:
         else:s.close();raise AssertionError('raw port must default off')
         print('PASS default raw off; API, embedded profiles, expected UI profile and WS authentication')
     finally:stop(p);log.close()
+    if os.environ.get('VELBUS_APP_PROFILE')=='simple':
+        import datetime
+        from zoneinfo import ZoneInfo
+        def clock_packets():
+            return [f[4:-2] for f in bus.seen if f[2]==0 and len(f)>6 and f[4] in (0xD8,0xB7,0xAF)]
+        p,log=start('tcp','off')
+        try:
+            gw=gateways()[0];gid=gw['id']
+            status,body=req('/velbus/api/v2/things/'+gid+'/actions',port=8098,
+                            headers={'Authorization':'Bearer '+api_token})
+            assert status==200 and b'"Scan"' in body and b'"Quickscan"' in body, (status,body[:300])
+            time.sleep(6)
+            assert not clock_packets(), 'Clock messages with synchronization disabled'
+            try:
+                raw_socket=socket.create_connection(('127.0.0.1',27015),timeout=1)
+            except ConnectionRefusedError:pass
+            else:raw_socket.close();raise AssertionError('raw bus must not listen')
+            print('PASS scan actions available, clock opt-in and raw listener disabled')
+        finally:stop(p);log.close()
+        p,log=start('tcp','off',True)
+        try:
+            assert gateways()[0]['id']==gid
+            assert (DATA/'manager-discovery-id').read_text().strip()==manager_id
+            assert (DATA/'manager-discovery-token').read_text().strip()==api_token
+            eventually(lambda:len(clock_packets())>=3,seconds=18)
+            packets=clock_packets()
+            assert len(packets)==3, packets
+            assert [x[0] for x in packets]==[0xD8,0xB7,0xAF], packets
+            zone=ZoneInfo('Europe/Brussels')
+            now=datetime.datetime.now(zone)
+            valid=[now,now-datetime.timedelta(minutes=1)]
+            expected=[(bytes([0xD8,t.weekday(),t.hour,t.minute]),bytes([0xB7,t.day,t.month,t.year>>8,t.year&255]),bytes([0xAF,int(bool(t.dst()))])) for t in valid]
+            assert tuple(packets) in expected, (packets,expected)
+            assert req('/velbus/api/v2/gateways',port=8098,headers={'Authorization':'Bearer '+api_token})[0]==200
+            ws_handshake(8098,api_token,101)
+            print('PASS timezone-correct time/date/DST broadcasts over synthetic TCP, stable identities and authenticated API')
+        finally:stop(p);log.close()
+        print('APP_SMOKE_PASS')
+        raise SystemExit(0)
     p,log=start('tcp','read_only')
     try:
         gw=gateways()[0];gid=gw['id']

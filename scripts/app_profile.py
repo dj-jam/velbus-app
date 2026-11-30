@@ -11,8 +11,13 @@ def version_parts(version):
 def is_headless(version):
     return version_parts(version) >= (2, 1, 0, 3)
 
+def is_simple(version):
+    return version_parts(version) >= (2, 1, 0, 4)
+
 def dockerfile(version):
     parts = version_parts(version)
+    if is_simple(version):
+        return "release/Dockerfile.21-simple"
     if is_headless(version):
         return "release/Dockerfile.21-headless"
     return "release/Dockerfile.21" if parts[0] == 2 else "release/Dockerfile"

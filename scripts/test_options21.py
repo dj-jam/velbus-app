@@ -30,4 +30,29 @@ class Options(unittest.TestCase):
         c=module.build_config({})
         self.assertFalse(c['Manager']['Testing']['Passwordless'])
         self.assertFalse(c['Manager']['Source20']['EnableHardwareMemoryTests'])
+class SimpleOptions(unittest.TestCase):
+    def config(self, **o):
+        return module.build_simple_config(o)["HaApp"]
+    def test_unconfigured(self):
+        c=self.config()
+        self.assertEqual(c["BusMode"],"ui")
+        self.assertFalse(c["ClockSync"])
+    def test_usb(self):
+        c=self.config(bus_mode="usb",serial_device="/dev/ttyACM0",clock_sync=True)
+        self.assertEqual(c["SerialDevice"],"/dev/ttyACM0")
+        self.assertTrue(c["ClockSync"])
+    def test_tcp(self):
+        c=self.config(bus_mode="tcp",gateway_host="192.0.2.10",gateway_port=27015,gateway_tls=True)
+        self.assertEqual(c["BusMode"],"tcp")
+        self.assertTrue(c["GatewayTls"])
+    def test_old_advanced_options_cannot_enable_raw(self):
+        c=self.config(bus_mode="existing",raw_mode="maintenance",raw_key="fixture",replace_transport=True)
+        self.assertEqual(c["Raw"]["Mode"],"off")
+        self.assertFalse(c["ReplaceTransport"])
+    def test_bad_clock(self):
+        with self.assertRaises(ValueError): self.config(clock_sync="yes")
+    def test_invalid_usb(self):
+        with self.assertRaises(ValueError): self.config(bus_mode="usb",serial_device="/dev/mem")
+    def test_invalid_tcp(self):
+        with self.assertRaises(ValueError): self.config(bus_mode="tcp",gateway_host="invalid")
 if __name__=='__main__':unittest.main(verbosity=2)

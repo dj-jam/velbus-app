@@ -1,0 +1,29 @@
+# Precompiled self-contained Manager 2.1. No private source or .NET SDK.
+FROM debian:bookworm-slim
+ARG BUILD_ARCH
+ARG BUILD_VERSION
+LABEL io.hass.type="app" \
+      io.hass.version="${BUILD_VERSION}" \
+      io.hass.arch="${BUILD_ARCH}" \
+      org.opencontainers.image.source="https://github.com/dj-jam/velbus-app" \
+      org.opencontainers.image.title="Velbus Manager 2.1 Beta (headless)" \
+      org.velbus.profile="headless"
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    ca-certificates libicu72 libssl3 libgssapi-krb5-2 libstdc++6 zlib1g \
+    nginx curl iproute2 gosu jq python3 openssl tzdata && rm -rf /var/lib/apt/lists/* \
+    && groupadd -g 1654 app && useradd -u 1654 -g 1654 -M app \
+    && groupadd -g 18 haos-dialout && usermod -a -G dialout,haos-dialout app \
+    && mkdir -p /data /app/ha-app /tmp/nginx-client /tmp/nginx-proxy /tmp/nginx-fastcgi /tmp/nginx-uwsgi /tmp/nginx-scgi \
+    && chown -R app:app /data /tmp/nginx-* && chown app:app /app/ha-app
+WORKDIR /app
+COPY --chown=app:app payload/ /app/
+COPY runtime/discovery.sh runtime/prepare_config.py /app/ha-app/
+COPY runtime/nginx-headless.conf /app/ha-app/nginx.conf
+COPY runtime/launch21-headless.sh /app/ha-app/launch.sh
+RUN test -x /app/Velbus.Signum.Release && test ! -e /app/wwwroot \
+    && chmod 0755 /app/ha-app/launch.sh
+ENV ASPNETCORE_ENVIRONMENT=Production MANAGER_USERDATA=/data SNAP_DATA=/data HOME=/data
+USER root
+ENV VELBUS_APP_PROFILE=simple
+EXPOSE 8098
+ENTRYPOINT ["/app/ha-app/launch.sh"]

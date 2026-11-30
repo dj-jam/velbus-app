@@ -37,3 +37,14 @@ assert 'check_discovery_api_ready' in launcher and 'trap shutdown_gracefully INT
 docker=(r/'release/Dockerfile.21-headless').read_text()
 assert 'EXPOSE 8098 27015' in docker and 'test ! -e /app/wwwroot' in docker
 print('PASS Manager 2.1 UI and headless template/security contracts')
+
+simple=yaml.safe_load((r/'.github/app-config.21-simple.template.yaml').read_text())
+assert simple['ingress'] is False and simple['ports']=={}
+assert simple['discovery']==['velbus'] and simple['slug']==h['slug']
+assert simple['options']['clock_sync'] is False
+assert simple['schema']['bus_mode']=='list(usb|tcp)'
+assert simple['schema']['serial_device']=='device(subsystem=tty)?'
+assert set(simple['schema'])=={'bus_mode','serial_device','gateway_host','gateway_port','gateway_tls','gateway_key','clock_sync'}
+assert all(simple[k] is False for k in ['host_network','full_access','usb','uart','hassio_api','homeassistant_api','auth_api','docker_api'])
+assert 'EXPOSE 8098\n' in (r/'release/Dockerfile.21-simple').read_text()
+print('PASS simplified HA configuration profile')

@@ -60,11 +60,38 @@ def build_config(o):
                     "Source20": {"EnableHardwareMemoryTests": False}},
         "Logging": {"LogLevel": {"Default": level}}}
 
+def build_simple_config(o):
+    """Expose just USB/TCP and clock sync. The old modes are migration inputs only."""
+    mode = o.get("bus_mode", "usb")
+    enabled = o.get("clock_sync", False)
+    if type(enabled) is not bool:
+        raise ValueError("Invalid clock sync option")
+    if mode not in ("usb", "tcp", "existing", "ui"):
+        raise ValueError("Invalid connection type")
+    clean = {"bus_mode": mode, "raw_mode": "off", "replace_transport": False}
+    if mode == "usb":
+        dev = o.get("serial_device") or ""
+        if dev:
+            clean["serial_device"] = dev
+        else:
+            clean["bus_mode"] = "existing"
+    elif mode == "tcp":
+        host = o.get("gateway_host") or ""
+        if host:
+            clean.update(gateway_host=host, gateway_port=o.get("gateway_port", 27015),
+                         gateway_tls=o.get("gateway_tls", True), gateway_key=o.get("gateway_key", ""))
+        else:
+            clean["bus_mode"] = "existing"
+    result = build_config(clean)
+    result["HaApp"]["ClockSync"] = enabled
+    return result
+
 def main():
     os.umask(0o077)
     data = pathlib.Path("/data")
     options_path = pathlib.Path(os.environ.get("MANAGER_SERIAL_OPTIONS_FILE", str(data / "options.json")))
-    config = build_config(json.loads(options_path.read_text()))
+    builder = build_simple_config if os.environ.get("VELBUS_APP_PROFILE") == "simple" else build_config
+    config = builder(json.loads(options_path.read_text()))
     root = data / ".manager-runtime"
     root.mkdir(mode=0o700, exist_ok=True)
     if root.is_symlink() or root.stat().st_uid != os.getuid():
