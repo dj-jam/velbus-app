@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0-beta.2
+
+- Approved compiled Manager beta image for Home Assistant Apps.
+- Manager 2.1 self-contained binary; USB/TCP configuration and optional protected raw TCP.
+- Ingress-only admin UI; raw host port disabled by default.
+- USB device selection limited to explicitly mapped serial devices.
+
 ## 2.1.0-beta.1
 
 - Approved compiled Manager beta image for Home Assistant Apps.
