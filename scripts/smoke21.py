@@ -185,9 +185,14 @@ try:
         p,log=start('tcp','off')
         try:
             gw=gateways()[0];gid=gw['id']
-            status,body=req('/velbus/api/v2/things/'+gid+'/actions',port=8098,
+            # /actions lists in-flight commands; the thing resource advertises capabilities.
+            status,body=req('/velbus/api/v2/things/'+gid,port=8098,
                             headers={'Authorization':'Bearer '+api_token})
-            assert status==200 and b'"Scan"' in body and b'"Quickscan"' in body, (status,body[:300])
+            assert status==200, status
+            metadata=json.loads(body)
+            if isinstance(metadata,str): metadata=json.loads(metadata)
+            capabilities=json.dumps(metadata.get('actions',{}))
+            assert '"Scan"' in capabilities and '"Quickscan"' in capabilities, capabilities[:300]
             time.sleep(6)
             assert not clock_packets(), 'Clock messages with synchronization disabled'
             try:
@@ -213,6 +218,13 @@ try:
             assert req('/velbus/api/v2/gateways',port=8098,headers={'Authorization':'Bearer '+api_token})[0]==200
             ws_handshake(8098,api_token,101)
             print('PASS timezone-correct time/date/DST broadcasts over synthetic TCP, stable identities and authenticated API')
+            # Start a real scan via the authenticated API on the isolated fixture.
+            before=len(bus.seen)
+            status,body=req('/velbus/api/v2/things/'+gid+'/actions/Scan',{'Scan':{'input':{}}},
+                            port=8098,headers={'Authorization':'Bearer '+api_token})
+            assert status==201, (status,body[:300])
+            eventually(lambda:len(bus.seen)>before,seconds=15)
+            print('PASS Scan API accepted and emitted packets to the isolated bus')
         finally:stop(p);log.close()
         print('APP_SMOKE_PASS')
         raise SystemExit(0)
