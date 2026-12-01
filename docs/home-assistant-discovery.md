@@ -41,6 +41,9 @@ Official HA references:
 
 ## 2. velbus-aio responsibilities
 
+The current Manager-capable test library uses five REST operations: list gateways, retrieve gateway actors (including properties), invoke a thing action, set a thing property and read running actions. It uses the authenticated WebSocket for state updates. See the [Home Assistant endpoint index](api/2.1.0-beta.6/endpoints.md). No separate moduleId firmware API is required. Keep module inventory ids and parentId relationships for device grouping; use the actor id as thingId for actions and properties. The optional setup routes are for commissioning, not required for runtime entity control.
+
+
 The Manager-capable test library inspected for this release already has a Manager DSN, gateway selection and an `access_token` argument. Retain these features in the upstream version. If the branch being integrated does not contain them yet, port them before enabling HA discovery.
 
 The following is the library interface to support:

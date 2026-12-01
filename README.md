@@ -1,97 +1,31 @@
-# Developer API documentation
+# Velbus Manager 2.1 — Home Assistant App
 
-- [Manager 2.1 Beta 6 — API guide](docs/api/2.1.0-beta.6/README.md)
-- [Complete REST endpoint index](docs/api/2.1.0-beta.6/endpoints.md)
-- [OpenAPI 3.0 specification](docs/api/2.1.0-beta.6/openapi.json)
-- [velbus-aio / Home Assistant Supervisor discovery integration guide](docs/home-assistant-discovery.md)
+Velbus Manager is middleware between a Velbus installation and Home Assistant.
+This repository provides the Home Assistant App, compiled AMD64/ARM64 runtime releases and integration documentation. Manager source code remains private. The current release is [2.1.0-beta.6](https://github.com/dj-jam/velbus-app/releases/tag/v2.1.0-beta.6). Experimental: use an isolated test installation, not production.
 
-For Home Assistant Apps, Supervisor discovery is the preferred integration path: the internal API on port 8098 uses the installation-specific Bearer token and does not need a published host port. See the integration guide for the work required before disabling a temporary port 4201 mapping.
+## Install
 
-# Universal Manager configuration (2.1.0-beta.5 and newer)
+1. Open Home Assistant Settings → Apps → Install app → Repositories.
+2. Add `https://github.com/dj-jam/velbus-app`.
+3. Install and start **Velbus Manager 2.1 Beta**.
+4. Open the Manager using its administrator-only Ingress web interface.
+5. Add a USB or TCP/IP bus, test it and scan the bus.
 
-The app configuration tab is empty. Open the Manager web interface through Home Assistant Ingress. The portable configuration frontend uses the Manager REST and WebSocket API, not Signum-specific Home Assistant WebSocket commands.
+The App configuration options are empty. Bus setup, VLP import, clock and connection security are managed in the Manager interface. USB must be attached to the HA host or passed through to the HAOS virtual machine. If another device synchronizes the clock, leave automatic synchronization disabled.
 
-- **Bus connections and modules:** add, test, edit, remove USB/TCP connections, start a scan and inspect the module/channel inventory.
-- **VLP import:** choose the correct physical bus and upload a VLP file (up to 7 MiB).
-- **Clock:** opt in separately for each bus, or explicitly send a one-time synchronization. The system timezone is read only. Automatic synchronization is disabled by default; use only one clock master per bus.
-- **Connection security:** configure TCP TLS and the gateway key. No raw gateway port is published.
+The Home Assistant Velbus integration is a separate component and must support the Manager backend.
 
-The Supervisor maps serial devices using `uart: true`, with read-only udev metadata. The Manager only lists USB serial device paths (ttyUSB, ttyACM, or stable serial aliases). A USB interface must actually be attached to the HA host or passed through to its VM. Other device categories and full hardware access remain disabled.
+## Home Assistant integration documentation
 
-Ingress is restricted to the Supervisor address and mutating UI requests require a dedicated header. The private internal REST/WebSocket API retains bearer authentication. Existing stored connections and IDs are retained when updating; previous app options are no longer used. Review clock synchronization in the new UI after an upgrade.
+- [API developer guide](docs/api/2.1.0-beta.6/README.md) — identity, inventory, commands, live updates and optional setup.
+- [Home Assistant REST reference](docs/api/2.1.0-beta.6/endpoints.md) — 20 HTTP operations, grouped into core client operations, metadata and commissioning.
+- [OpenAPI specification](docs/api/2.1.0-beta.6/openapi.json) — schemas for the same HA subset.
+- [velbus-aio / Supervisor discovery implementation](docs/home-assistant-discovery.md) — required changes for automatic discovery, authentication, gateway selection, reconnect and safe migration away from host port 4201.
 
-The earlier app profiles below are historical.
+Supervisor discovery is the preferred integration path. Manager announces the app hostname, API version, port 8098, Manager ID and installation-specific token. The HA integration's automatic config flow still requires implementation. The Manager-capable test client already supports manual DSN and token authentication. The temporary host-port mapping is off by default; remove it only once the internal HA connection is verified.
 
-# Simplified headless Manager (2.1.0-beta.4)
+## Test and update
 
-Set the connection type to USB or TCP/IP in the Home Assistant app configuration. Select one serial device for USB, or enter the IP address, port, TLS option and optional authentication key for TCP/IP. A blank USB device or TCP address leaves a fresh installation unconfigured. Clock synchronization is opt-in: it sends date, local time and summer/winter time on connection, hourly, and on a UTC-offset change. It uses the container's Home Assistant time zone. Leave this off if another device is already the clock master.
+Use [the App guide](velbus_manager_2_beta/DOCS.md) for setup, manual integration testing and known limitations. Create a Home Assistant App backup before updating or replacing the installation. Normal updates retain the app data; uninstall/reinstall can reset its identity, token and inventory.
 
-Bus scanning (`Scan` / `Quickscan`), module management and VLP import remain part of the authenticated Manager REST/WebSocket API. VLP upload uses `POST /velbus/api/v2/vlp/upload?gatewayId={gatewayId}`, multipart field `file`. No raw bus server or host port is enabled. The app preserves stored gateways rather than silently deleting them or reassigning their module identities to another endpoint. If changing to a different physical bus, remove the old gateway through the Manager API first, or start with a clean app after a backup. Existing USB installations may need to select their serial device again. The earlier options below apply only to previous versions.
-
-# Velbus APP
-
-**From 2.1.0-beta.3:** this is a headless Manager API service. Configure it under Home Assistant Settings → Apps → Velbus Manager → Configuration; no web UI or sidebar panel is installed. Existing connections are preserved using `existing` (legacy `ui` is also accepted). Choose USB or TCP for a single physical bus. Existing multi-gateway installations must use `existing`; advanced gateway/module management requires the authenticated API. Raw TCP remains disabled by default.
-
-Official-format Home Assistant App repository for **Velbus Manager 2.0 Beta**.
-
-This repository contains the Home Assistant installation manifest, the
-runtime packaging recipe and release automation. **The Manager source code is
-kept in a separate private repository.** Releases contain only compiled runtime
-artifacts. This is experimental software, not suitable for production systems.
-
-## Add to Home Assistant
-
-When a tested beta image has been published publicly, open **Settings → Apps →
-Install app → ⋮ → Repositories**, add:
-
-`https://github.com/dj-jam/velbus-app`
-
-Then install **Velbus Manager 2.1 Beta**. For 2.1.0-beta.3 and newer, use the app Configuration tab; older builds have a web UI through Ingress.
-The app does not open a host port or provide Home Assistant Core's Velbus
-integration automatically. Physical bus access is optional and must be assigned
-in the app's Configuration tab.
-
-## Controlled releases
-
-1. Build and validate the Manager runtime in the **private** development tree.
-2. Publish the compiled runtime archives as assets of a `vX.Y.Z-beta.N`
-   release in this repository (no source files).
-3. The `Publish beta image` workflow publishes tagged AMD64 and ARM64 images
-   to `ghcr.io/dj-jam/velbus-manager2-ha`, then assembles a multiarch image.
-4. After the image is *public* and anonymously pullable, run the
-   `Promote tested image to App Store` workflow with the approved version.
-   This updates only the app's `config.yaml` and changelog, causing Home
-   Assistant to offer an update when its app repository refreshes.
-
-**Never expose a new app version before its image exists and can be pulled
-without credentials.** A release does not deploy to any user or change any
-running Manager. The current app is headless and saves its configuration under `/data`. Older versions offered an admin-only Ingress UI.
-
-## Testing and limitations
-
-Initial HA OS ingress, persistent storage, serial hardware passthrough, backup,
-upgrade and rollback must be verified on an isolated Home Assistant test system.
-The Manager API intentionally remains inaccessible to Home Assistant Core from
-outside the app container until separate authentication is developed.
-
-## Supervisor discovery (experimental)
-
-App builds with `discovery: [velbus]` register the Manager address and a
-persistent, per-installation API token through the Supervisor discovery API.
-The network API is **only** available on Docker-internal port 8098 and is
-protected with a bearer token, including the WebSocket handshake. Ingress
-remains admin-only; port 4201 is never published. Official Home Assistant Core
-support for the discovery message must be implemented upstream separately.
-
-## Manager 2.1 candidate
-
-The next experimental update is **2.1.0-beta.1**. The app keeps the existing
-slug, discovery identity, API token, admin-only Ingress and data volume.
-The candidate uses self-contained Linux AMD64/ARM64 executables and a
-compiled Angular UI. The configuration adds UI/USB/TCP selection and
-optional TLS-authenticated raw TCP on 27015 (disabled by default).
-The separate 2.1 release recipe does not contain any Manager source.
-The current catalog version remains unchanged until both platform images
-have passed acceptance and the existing promotion gate succeeds.
-Physical USB, real Supervisor and full raw-client compatibility remain
-experimental; do not use on production systems.
+The release workflow verifies both platform images before updating the catalog. See [the releases](https://github.com/dj-jam/velbus-app/releases) and [changelog](velbus_manager_2_beta/CHANGELOG.md). Historical versions are not instructions for the current App.
