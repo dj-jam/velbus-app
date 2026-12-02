@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0-beta.9
+
+- Approved compiled Manager beta image for Home Assistant Apps.
+- Optional test host port mapped to the existing bearer-authenticated API; disabled by default. Manual token display through administrator-only Ingress. No raw bus port.
+- Ingress-only admin UI; raw host port disabled by default.
+- USB device selection is restricted to serial USB interfaces.
+
 ## 2.1.0-beta.8
 
 - Approved compiled Manager beta image for Home Assistant Apps.
