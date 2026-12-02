@@ -2,6 +2,7 @@
 
 ## 2.1.0-beta.7
 
+- Updated Manager to b841e2acc. Supported -20 firmware now exposes additional Home Assistant properties and events for relays, blinds, dimmers, inputs, motion, counters, thermostats, power supplies and interfaces.
 - Approved compiled Manager beta image for Home Assistant Apps.
 - Optional test host port mapped to the existing bearer-authenticated API; disabled by default. Manual token display through administrator-only Ingress. No raw bus port.
 - Ingress-only admin UI; raw host port disabled by default.
